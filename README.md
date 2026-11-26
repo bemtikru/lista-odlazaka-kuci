@@ -95,6 +95,9 @@ It is labelled with the ISO week of that weekend, e.g. `2026-W46` for the weeken
 
   Locked meals are cleared and stay empty in the sheet. Changing the time re-applies the rule.
 - After a submission (or logout) the form is cleared and every field is available again, so a correction can be sent at once
+- Layout of the student form (dark theme): the two top questions, then one card per day. **Petak is open; Subota and Nedjelja
+  are collapsed** (most members only fill in Petak). Each day shows a badge with its state (*Nije odabrano*, *N odabira*, or
+  *Zaključano*). A day locked by the rules above shows a lock and the reason, e.g. "Zaključano jer ste odabrali odlazak u petak."
 - An empty report cannot be sent: a time, DA on IDEM PRIJE PETKA, or a reason on OSTAJEM CIJELI VIKEND is required
 
 ## Member profiles (login = name)
