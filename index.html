@@ -50,7 +50,7 @@
         .app-title { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
         .brand-sub { color: var(--muted); margin: 4px 0 24px; }
         .login-pick { margin-bottom: 18px; color: var(--muted); }
-        .google-btn-wrap { display: flex; justify-content: center; min-height: 44px; }
+        .google-btn-wrap { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }   /* Googleov okvir je svijetao: bez ovoga preglednik iza njega crta bijeli pravokutnik */
         .login-hint { color: var(--danger); font-size: 13px; margin-top: 14px; min-height: 16px; }
         .login-hint.info { color: var(--muted); }
         .group-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -612,7 +612,7 @@
                 notice.textContent = 'Vaš Google račun (' + email + ') nije povezan ni s jednim imenom. Pošaljite ovu adresu e-pošte administratoru svoje odgojne skupine.';
                 notice.style.display = 'block';
             } else {
-                notice.textContent = 'Vaš Google račun (' + email + ') još nije povezan s vašim imenom. Odaberite svoje ime i prezime pri unosu prijave.';
+                notice.textContent = 'Vaš Google račun (' + email + ') još nije povezan s vašim imenom. Odaberite svoje ime i javite ovu adresu e-pošte administratoru kako bi se ime ubuduće pojavljivalo samo.';
                 notice.style.display = 'block';
             }
         }
