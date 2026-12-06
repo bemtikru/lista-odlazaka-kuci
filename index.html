@@ -64,7 +64,7 @@
         .form-screen { display: none; }
         .form-screen.active { display: block; }
         .hero {
-            position: relative; display: flex; align-items: center; gap: 14px;
+            position: relative;
             padding: 18px 16px 34px; border-radius: 24px;
             background: linear-gradient(135deg, #4C1D95, #7C3AED 60%, #A855F7); overflow: hidden;
         }
@@ -74,15 +74,17 @@
         }
         .hero .brand-ico { margin: 0; width: 48px; height: 48px; background: rgba(255, 255, 255, 0.16); }
         .hero .brand-ico svg.ic { width: 26px; height: 26px; }
-        .hero-title { font-size: 22px; font-weight: 800; line-height: 1.15; }
-        .hero-sub { color: rgba(255, 255, 255, 0.88); font-size: 14px; margin-top: 2px; }
+        .hero-row { display: flex; align-items: center; gap: 12px; }
+        .hero-title { font-size: clamp(18px, 5.8vw, 22px); font-weight: 800; line-height: 1.15; white-space: nowrap; }
+        .hero-sub { position: relative; z-index: 1; margin-top: 10px; color: rgba(255, 255, 255, 0.88); font-size: clamp(11px, 3.5vw, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .userbar {
             position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
             margin: -20px 8px 12px; padding: 8px 10px 8px 14px;
             background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
         }
         .userbar .small { font-size: 12px; color: var(--muted); }
-        .userbar .email { font-weight: 600; font-size: 14px; word-break: break-all; }
+        .userbar > div:first-child { min-width: 0; flex: 1 1 auto; }
+        .userbar .email { font-weight: 600; font-size: clamp(12px, 3.5vw, 14px); overflow-wrap: anywhere; }   /* adresa se lomi samo iza znaka @ (vidi showFormScreen), ništa se ne skriva */
         .pill {
             display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 8px 14px;
             background: transparent; border: 1.5px solid var(--accent); color: var(--accent-text);
@@ -95,11 +97,12 @@
             background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; text-align: left;
         }
         .profile-who { font-weight: 700; font-size: 16px; margin-bottom: 10px; }
-        .trace-head { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+        .trace-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
+        .trace-head { color: var(--muted); font-size: clamp(10.5px, 3.4vw, 13px); white-space: nowrap; }
         .trace-line { font-size: 14px; margin: 3px 0; }
         .trace-sent { color: var(--muted); font-size: 12px; margin-top: 8px; }
         .trace-none, .trace-ok {
-            display: inline-block; padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; margin-bottom: 6px;
+            flex: none; white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: clamp(10.5px, 3.3vw, 13px);
         }
         .trace-none { background: rgba(255, 200, 87, 0.14); color: var(--warn); border: 1px solid rgba(255, 200, 87, 0.4); }
         .trace-ok { background: rgba(101, 230, 193, 0.14); color: var(--mint); border: 1px solid rgba(101, 230, 193, 0.4); }
@@ -166,6 +169,19 @@
         .error-message { background: rgba(255, 138, 138, 0.12); border: 1px solid rgba(255, 138, 138, 0.5); color: #FFC9C9; }
         .success-message.show, .error-message.show { display: block; }
         .day-head:focus-visible, .pill:focus-visible, .send:focus-visible, .group-link:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+        @media (max-width: 399px) {   /* uži ekrani: e-pošta dobije cijeli vlastiti redak, pa se adresa ne lomi */
+            .userbar { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; }
+            .userbar > div:first-child { display: contents; }
+            .userbar .small { grid-column: 1; grid-row: 1; }
+            .userbar .pill { grid-column: 2; grid-row: 1; }
+            .userbar .email { grid-column: 1 / -1; grid-row: 2; }
+        }
+        @media (max-width: 359px) {   /* vrlo uski ekrani: manje razmaka da naslov prijave i status stanu u isti redak */
+            .app { padding-left: 12px; padding-right: 12px; }
+            .profile-box { padding: 12px 10px; }
+            .trace-top { gap: 4px 6px; }
+            .trace-none, .trace-ok { padding: 3px 8px; }
+        }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
 </head>
@@ -181,6 +197,9 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><circle cx="15.5" cy="4.5" r="2"/><path d="M13.5 8.5L10.5 14M13.5 8.5l4.5 2.5 2.5-1M12.8 9.6L8.5 9 6 11.5M10.5 14l4.5 3-1 4M10.5 14l-4 2.5-2.5-1"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 5v15M3 16.5h18M21 20v-7.5a3 3 0 0 0-3-3h-6.5v7"/><rect x="5.5" y="9.8" width="4" height="3.2" rx="1"/></symbol>
+  <symbol id="i-dinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M3.5 4v5a1.5 1.5 0 0 0 3 0V4M5 10.5V20M20.5 4c-1.6 1-2.5 3-2.5 6h2.5V20"/></symbol>
 </svg>
     <div class="app">
 
@@ -203,11 +222,11 @@
         <!-- Obrazac -->
         <div class="form-screen" id="formScreen">
             <header class="hero">
-                <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
-                <div>
+                <div class="hero-row">
+                    <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
                     <h1 class="hero-title">Lista odlazaka kući</h1>
-                    <p class="hero-sub"><span id="groupLabel">&nbsp;</span> · U.d. Karlovac</p>
                 </div>
+                <p class="hero-sub"><span id="groupLabel">&nbsp;</span> · Učenički dom Karlovac</p>
             </header>
             <div class="userbar">
                 <div>
@@ -241,14 +260,14 @@
 
                 <section class="card form-section" data-card="week">
                     <div class="form-group">
-                        <label class="lbl" for="f_idem_prije_petka"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg> Idem prije petka / nisam u domu cijeli tjedan</label>
+                        <label class="lbl" for="f_idem_prije_petka"><svg class="ic" aria-hidden="true"><use href="#i-run"/></svg> Idem prije petka / nisam u domu cijeli tjedan</label>
                         <select class="form-select" id="f_idem_prije_petka" name="idem_prije_petka">
                         <option value="-">-</option>
                         <option value="DA">DA</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="lbl" for="f_ostajem_cijeli_vikend"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg> Ostajem cijeli vikend <small>(razlog)</small></label>
+                        <label class="lbl" for="f_ostajem_cijeli_vikend"><svg class="ic" aria-hidden="true"><use href="#i-bed"/></svg> Ostajem cijeli vikend <small>(razlog)</small></label>
                         <select class="form-select" id="f_ostajem_cijeli_vikend" name="ostajem_cijeli_vikend">
                         <option value="-">-</option>
                         <option value="praksa">praksa</option>
@@ -305,7 +324,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="lbl" for="f_petak_vecera"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Večera</label>
+                        <label class="lbl" for="f_petak_vecera"><svg class="ic" aria-hidden="true"><use href="#i-dinner"/></svg> Večera</label>
                         <select class="form-select" id="f_petak_vecera" name="petak_vecera">
                         <option value="-">-</option>
                         <option value="DA">DA</option>
@@ -358,7 +377,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="lbl" for="f_subota_vecera"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Večera</label>
+                        <label class="lbl" for="f_subota_vecera"><svg class="ic" aria-hidden="true"><use href="#i-dinner"/></svg> Večera</label>
                         <select class="form-select" id="f_subota_vecera" name="subota_vecera">
                         <option value="-">-</option>
                         <option value="DA">DA</option>
@@ -386,7 +405,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="lbl" for="f_nedjelja_vecera"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Večera</label>
+                        <label class="lbl" for="f_nedjelja_vecera"><svg class="ic" aria-hidden="true"><use href="#i-dinner"/></svg> Večera</label>
                         <select class="form-select" id="f_nedjelja_vecera" name="nedjelja_vecera">
                         <option value="-">-</option>
                         <option value="DA">DA</option>
@@ -509,7 +528,7 @@
         function showFormScreen() {
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('formScreen').classList.add('active');
-            document.getElementById('userEmail').textContent = userInfo.email;
+            document.getElementById('userEmail').textContent = String(userInfo.email).replace('@', '@\u200b');
         }
 
         // Poziv skripte (odgovor se uvijek čita; kod "SESSION" znači da je sesija istekla)
@@ -548,30 +567,39 @@
             return start + '-' + dm(sun) + sun.getUTCFullYear() + '.';
         }
 
-        // Retci prijave (stupci A-N) -> kratak opis za učenika
+        // Prijava (stupci A-N) -> samo ispunjeno, što kraće
         function describeSubmission(row) {
-            const time = (v) => (v && v !== '-' && v !== ':') ? v : '–';
-            const yes = (v) => v === 'DA' ? 'DA' : '–';
-            if (row[4] === 'DA') return ['Idem prije petka (nisam u domu cijeli tjedan)'];
+            const has = (v) => !!v && v !== '-' && v !== ':';
+            if (row[4] === 'DA') return ['Idem prije petka'];
             const lines = [];
-            if (row[5] && row[5] !== '-') lines.push(row[5] === 'DA' ? 'Ostajem cijeli vikend' : 'Ostajem cijeli vikend – ' + row[5]);
-            lines.push('Petak: odlazak ' + time(row[6]) + ' · ručak ' + yes(row[7]) + ' · večera ' + yes(row[8]));
-            lines.push('Subota: odlazak ' + time(row[9]) + ' · ručak ' + yes(row[10]) + ' · večera ' + yes(row[11]));
-            lines.push('Nedjelja: ručak ' + yes(row[12]) + ' · večera ' + yes(row[13]));
-            return lines;
+            if (has(row[5])) lines.push(row[5] === 'DA' ? 'Ostajem' : 'Ostajem: ' + row[5]);
+            const day = (label, time, lunch, dinner) => {
+                const parts = [];
+                if (has(time)) parts.push('odlazak ' + time);
+                if (lunch === 'DA') parts.push('ručak');
+                if (dinner === 'DA') parts.push('večera');
+                if (parts.length) lines.push(label + ': ' + parts.join(' · '));
+            };
+            day('Petak', row[6], row[7], row[8]);
+            day('Subota', row[9], row[10], row[11]);
+            day('Nedjelja', '', row[12], row[13]);
+            return lines.length ? lines : ['Prazna prijava'];
         }
 
-        // Zadnja prijava za OVAJ tjedan (ili "Nije poslano") - samo prikaz, obrazac se ne popunjava
+        // Zadnja prijava za OVAJ tjedan: naslov i status u istom retku (ili "Nije poslano") - samo prikaz
         function renderTrace(last) {
             const box = document.getElementById('traceBox');
             box.innerHTML = '';
-            const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; box.appendChild(d); };
-            add('trace-head', 'Vaša zadnja prijava za vikend ' + formatWeekend(getCurrentWeek()) + ':');
-            if (!last) { add('trace-none', 'Nije poslano'); return; }
-            add('trace-ok', 'Poslano ✓');
-            describeSubmission(last.row).forEach((line) => add('trace-line', line));
+            const make = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
+            const top = document.createElement('div');
+            top.className = 'trace-top';
+            top.appendChild(make('trace-head', 'Prijava za vikend ' + formatWeekend(getCurrentWeek())));
+            top.appendChild(make(last ? 'trace-ok' : 'trace-none', last ? 'Poslano ✓' : 'Nije poslano'));
+            box.appendChild(top);
+            if (!last) return;
+            describeSubmission(last.row).forEach((line) => box.appendChild(make('trace-line', line)));
             if (last.sentAt) {
-                add('trace-sent', 'Poslano: ' + new Date(last.sentAt).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+                box.appendChild(make('trace-sent', 'Poslano: ' + new Date(last.sentAt).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })));
             }
         }
 
@@ -602,7 +630,7 @@
                 select.value = full;
                 nameSection().style.display = 'none';
                 document.getElementById('profileWho').textContent = 'Prijavljeni ste kao ' + full + ' (' + profile.skupina + '. odgojna skupina)';
-                document.getElementById('groupLabel').textContent = profile.skupina + '.odg. skupine';
+                document.getElementById('groupLabel').textContent = profile.skupina + '. odgojna skupina';
                 document.title = 'Lista odlazaka kući - ' + profile.skupina + '. odgojna skupina';
                 box.style.display = 'block';
                 renderTrace(result.last);
@@ -627,7 +655,7 @@
             document.getElementById('profileBox').style.display = 'none';
             document.getElementById('dataForm').style.display = '';
             nameSection().style.display = '';
-            document.getElementById('groupLabel').textContent = GROUP ? GROUP + '.odg. skupine' : '';
+            document.getElementById('groupLabel').textContent = GROUP ? GROUP + '. odgojna skupina' : '';
             document.getElementById('formScreen').classList.remove('active');
             document.getElementById('loginScreen').style.display = 'block';
             document.getElementById('dataForm').reset();
@@ -829,7 +857,7 @@
         window.addEventListener('load', () => {
             if (!GROUP) { showGroupChooser(); return; }
             document.title = 'Lista odlazaka kući - ' + GROUP + '. odgojna skupina';
-            document.getElementById('groupLabel').textContent = GROUP + '.odg. skupine';
+            document.getElementById('groupLabel').textContent = GROUP + '. odgojna skupina';
             initializeGoogleSignIn();
             setupIdemPrijePetkaLogic();
             setupOstajemCijeliVikendLogic();
