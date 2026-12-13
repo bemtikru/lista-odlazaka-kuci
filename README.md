@@ -26,11 +26,14 @@ Everything is in Croatian in the user interface.
 
 | Who | Link |
 |---|---|
-| Students of group 3 | `https://YOUR-SITE.vercel.app/?skupina=3` |
+| Members (every group) | `https://YOUR-SITE.vercel.app/` – one link for everyone (`?skupina=3` still works, see below) |
 | Admin of group 3 | `https://YOUR-SITE.vercel.app/admin.html?skupina=3` |
 | Superadmin | same admin link, then switch groups in the drop-down |
 
-A student link without `?skupina=` shows a chooser (1.–7. odgojna skupina). The admin page
+Members sign in first. A linked account goes straight to its own form – the group comes from the profile, so
+the link does not need to name it. Only an account that is **not linked yet** (transition mode) is asked, after
+signing in, to choose its group and name; a link with `?skupina=N` skips that group question. With
+`REQUIRE_PROFILE` on, unlinked accounts are never asked anything - they only see the "nije povezan" notice. The admin page
 without `?skupina=` opens the last group you used (or `DEFAULT_GROUP` from `config.js`).
 
 ## Files

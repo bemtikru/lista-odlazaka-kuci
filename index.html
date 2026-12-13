@@ -59,12 +59,14 @@
             border: 1.5px solid rgba(168, 85, 247, 0.5); color: var(--text); font-weight: 700; text-decoration: none;
         }
         .group-link:active { background: var(--violet); }
+        button.group-link { width: 100%; font: inherit; cursor: pointer; }
+        .pick-title { font-weight: 700; margin-bottom: 12px; }
 
         /* obrazac */
         .form-screen { display: none; }
         .form-screen.active { display: block; }
         .hero {
-            position: relative;
+            position: relative; display: flex; align-items: center; gap: 12px;
             padding: 18px 16px 34px; border-radius: 24px;
             background: linear-gradient(135deg, #4C1D95, #7C3AED 60%, #A855F7); overflow: hidden;
         }
@@ -74,9 +76,12 @@
         }
         .hero .brand-ico { margin: 0; width: 48px; height: 48px; background: rgba(255, 255, 255, 0.16); }
         .hero .brand-ico svg.ic { width: 26px; height: 26px; }
-        .hero-row { display: flex; align-items: center; gap: 12px; }
+        .hero-text { min-width: 0; }
         .hero-title { font-size: clamp(18px, 5.8vw, 22px); font-weight: 800; line-height: 1.15; white-space: nowrap; }
-        .hero-sub { position: relative; z-index: 1; margin-top: 10px; color: rgba(255, 255, 255, 0.88); font-size: clamp(11px, 3.5vw, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hero-sub {
+            position: relative; z-index: 1; margin-top: 2px; color: rgba(255, 255, 255, 0.88); white-space: nowrap;
+            font-size: clamp(10px, calc((min(100vw, 480px) - 126px) / 22), 14px);   /* stane u jedan redak pored ikone */
+        }
         .userbar {
             position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
             margin: -20px 8px 12px; padding: 8px 10px 8px 14px;
@@ -96,7 +101,7 @@
         .card, .profile-box {
             background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; text-align: left;
         }
-        .profile-who { font-weight: 700; font-size: 16px; margin-bottom: 10px; }
+        .profile-who { font-weight: 700; font-size: 14px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .trace-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
         .trace-head { color: var(--muted); font-size: clamp(10.5px, 3.4vw, 13px); white-space: nowrap; }
         .trace-line { font-size: 14px; margin: 3px 0; }
@@ -178,6 +183,10 @@
         }
         @media (max-width: 359px) {   /* vrlo uski ekrani: manje razmaka da naslov prijave i status stanu u isti redak */
             .app { padding-left: 12px; padding-right: 12px; }
+            .hero { padding: 16px 14px 32px; gap: 10px; }
+            .hero .brand-ico { width: 40px; height: 40px; }
+            .hero .brand-ico svg.ic { width: 22px; height: 22px; }
+            .hero-sub { font-size: clamp(10px, calc((100vw - 104px) / 22), 14px); }
             .profile-box { padding: 12px 10px; }
             .trace-top { gap: 4px 6px; }
             .trace-none, .trace-ok { padding: 3px 8px; }
@@ -211,22 +220,15 @@
             <div class="login-hint" id="loginHint"></div>
         </div>
 
-        <!-- Odabir odgojne skupine (kad link nema ?skupina=) -->
-        <div class="login-card" id="groupScreen" style="display:none;">
-            <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
-            <h1 class="app-title">Lista odlazaka kući</h1>
-            <p class="brand-sub login-pick">Odaberite svoju odgojnu skupinu</p>
-            <div class="group-grid" id="groupGrid"></div>
-        </div>
-
+        
         <!-- Obrazac -->
         <div class="form-screen" id="formScreen">
             <header class="hero">
-                <div class="hero-row">
-                    <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
+                <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
+                <div class="hero-text">
                     <h1 class="hero-title">Lista odlazaka kući</h1>
+                    <p class="hero-sub"><span id="groupLabel"></span><span id="groupSep"> · </span>Učenički dom Karlovac</p>
                 </div>
-                <p class="hero-sub"><span id="groupLabel">&nbsp;</span> · Učenički dom Karlovac</p>
             </header>
             <div class="userbar">
                 <div>
@@ -240,6 +242,11 @@
             <div class="profile-box" id="profileBox" style="display:none;">
                 <div class="profile-who" id="profileWho"></div>
                 <div id="traceBox"></div>
+            </div>
+
+            <div class="card" id="groupPick" style="display:none;">
+                <div class="pick-title">Odaberite svoju odgojnu skupinu</div>
+                <div class="group-grid" id="groupGrid"></div>
             </div>
 
             <form id="dataForm">
@@ -417,7 +424,7 @@
 
                 <div class="success-message" id="successMessage">✓ Podaci uspješno poslani!</div>
                 <div class="error-message" id="errorMessage">Greška pri slanju podataka. Pokušajte ponovno.</div>
-                <button type="submit" class="send" id="submitBtn"><span class="btn-label">Pošalji prijavu</span> <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+                <button type="submit" class="send" id="submitBtn"><span class="btn-label">Pošalji</span> <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
             </form>
         </div>
     </div>
@@ -428,11 +435,13 @@
         // Configuration (vrijednosti su u config.js)
         const CONFIG = window.APP_CONFIG;
 
-        // Odgojna skupina iz linka (?skupina=3). Bez valjane skupine prikazuje se odabir skupine.
-        const GROUP = (function () {
+        // Odgojna skupina iz linka (?skupina=3) je neobavezna: povezan račun skupinu dobiva iz profila.
+        // Skupina treba samo računu koji još nije povezan s imenom - tada se bira nakon prijave.
+        const URL_GROUP = (function () {
             const n = parseInt(new URLSearchParams(location.search).get('skupina'), 10);
             return (n >= 1 && n <= CONFIG.GROUP_COUNT) ? n : null;
         })();
+        let GROUP = URL_GROUP;
 
         let userToken = null;
         let userInfo = null;
@@ -529,6 +538,7 @@
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('formScreen').classList.add('active');
             document.getElementById('userEmail').textContent = String(userInfo.email).replace('@', '@\u200b');
+            refitProfileLine();   // tek sad je ekran vidljiv pa se tekst može izmjeriti
         }
 
         // Poziv skripte (odgovor se uvijek čita; kod "SESSION" znači da je sesija istekla)
@@ -615,6 +625,7 @@
             notice.style.display = 'none';
             notice.className = 'profile-notice';
             box.style.display = 'none';
+            document.getElementById('groupPick').style.display = 'none';
             document.getElementById('dataForm').style.display = '';
             nameSection().style.display = '';
 
@@ -630,14 +641,20 @@
                 select.value = full;
                 nameSection().style.display = 'none';
                 document.getElementById('profileWho').textContent = 'Prijavljeni ste kao ' + full + ' (' + profile.skupina + '. odgojna skupina)';
-                document.getElementById('groupLabel').textContent = profile.skupina + '. odgojna skupina';
-                document.title = 'Lista odlazaka kući - ' + profile.skupina + '. odgojna skupina';
+                setGroupLabel(profile.skupina);
                 box.style.display = 'block';
                 renderTrace(result.last);
             } else if (requireProfile) {
                 document.getElementById('dataForm').style.display = 'none';
                 notice.className = 'profile-notice block';
                 notice.textContent = 'Vaš Google račun (' + email + ') nije povezan ni s jednim imenom. Pošaljite ovu adresu e-pošte administratoru svoje odgojne skupine.';
+                notice.style.display = 'block';
+            } else if (!GROUP) {
+                // nepovezan račun, a skupina se ne zna: prvo odabir skupine (prijelazno razdoblje)
+                document.getElementById('dataForm').style.display = 'none';
+                document.getElementById('groupPick').style.display = 'block';
+                buildGroupPick();
+                notice.textContent = 'Vaš Google račun (' + email + ') još nije povezan s vašim imenom. Odaberite svoju odgojnu skupinu.';
                 notice.style.display = 'block';
             } else {
                 notice.textContent = 'Vaš Google račun (' + email + ') još nije povezan s vašim imenom. Odaberite svoje ime i prezime u izborniku.';
@@ -655,7 +672,9 @@
             document.getElementById('profileBox').style.display = 'none';
             document.getElementById('dataForm').style.display = '';
             nameSection().style.display = '';
-            document.getElementById('groupLabel').textContent = GROUP ? GROUP + '. odgojna skupina' : '';
+            GROUP = URL_GROUP;
+            setGroupLabel(GROUP);
+            document.getElementById('groupPick').style.display = 'none';
             document.getElementById('formScreen').classList.remove('active');
             document.getElementById('loginScreen').style.display = 'block';
             document.getElementById('dataForm').reset();
@@ -788,7 +807,7 @@
                 }, 5000);
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.querySelector('.btn-label').textContent = 'Pošalji prijavu';
+                submitBtn.querySelector('.btn-label').textContent = 'Pošalji';
             }
         });
 
@@ -839,25 +858,59 @@
         }
         window.addEventListener('load', loadStudentNames);
 
-        // Odabir skupine kad link nema ?skupina=
-        function showGroupChooser() {
-            document.getElementById('loginScreen').style.display = 'none';
-            const grid = document.getElementById('groupGrid');
-            for (let n = 1; n <= CONFIG.GROUP_COUNT; n++) {
-                const a = document.createElement('a');
-                a.className = 'group-link';
-                a.href = '?skupina=' + n;
-                a.textContent = n + '. odgojna skupina';
-                grid.appendChild(a);
+        // Podnaslov i naslov kartice: "7. odgojna skupina · Učenički dom Karlovac" (bez skupine samo dom)
+        function setGroupLabel(n) {
+            document.getElementById('groupLabel').textContent = n ? n + '. odgojna skupina' : '';
+            document.getElementById('groupSep').style.display = n ? '' : 'none';
+            document.title = 'Lista odlazaka kući' + (n ? ' - ' + n + '. odgojna skupina' : '');
+        }
+
+        // Smanjuje slova dok tekst ne stane u jedan redak (najmanje min px)
+        function fitOneLine(el, max, min) {
+            let size = max;
+            el.style.fontSize = size + 'px';
+            while (size > min && el.scrollWidth > el.clientWidth) { size -= 0.5; el.style.fontSize = size + 'px'; }
+        }
+        // "Prijavljeni ste kao Ime Prezime (7. odgojna skupina)" u jednom retku; ako ni najmanja slova ne stanu,
+        // izostavlja se skupina (ionako piše u podnaslovu)
+        function refitProfileLine() {
+            const who = document.getElementById('profileWho');
+            if (!profile || !who.offsetParent) return;
+            const full = profile.prezime + ' ' + profile.ime;
+            who.textContent = 'Prijavljeni ste kao ' + full + ' (' + profile.skupina + '. odgojna skupina)';
+            fitOneLine(who, 14, 11);
+            if (who.scrollWidth > who.clientWidth) {
+                who.textContent = 'Prijavljeni ste kao ' + full;
+                fitOneLine(who, 14, 10);
             }
-            document.getElementById('groupScreen').style.display = 'block';
+        }
+        window.addEventListener('resize', refitProfileLine);
+
+        // Odabir skupine - samo za račun koji još nije povezan s imenom, a link nema ?skupina=
+        function buildGroupPick() {
+            const grid = document.getElementById('groupGrid');
+            if (grid.children.length) return;
+            for (let n = 1; n <= CONFIG.GROUP_COUNT; n++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'group-link';
+                b.textContent = n + '. odgojna skupina';
+                b.addEventListener('click', () => chooseGroup(n));
+                grid.appendChild(b);
+            }
+        }
+
+        function chooseGroup(n) {
+            GROUP = n;
+            setGroupLabel(n);
+            try { history.replaceState(null, '', '?skupina=' + n); } catch (e) {}
+            applyStudentState({ profile: null, requireProfile: false, email: userInfo && userInfo.email });
+            loadStudentNames();
         }
 
         // Initialize when page loads
         window.addEventListener('load', () => {
-            if (!GROUP) { showGroupChooser(); return; }
-            document.title = 'Lista odlazaka kući - ' + GROUP + '. odgojna skupina';
-            document.getElementById('groupLabel').textContent = GROUP + '. odgojna skupina';
+            setGroupLabel(GROUP);
             initializeGoogleSignIn();
             setupIdemPrijePetkaLogic();
             setupOstajemCijeliVikendLogic();

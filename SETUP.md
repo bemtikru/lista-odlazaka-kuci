@@ -37,8 +37,8 @@ Do the steps **in this order**, and do step 8 last.
    - `https://YOUR-SITE/?skupina=7` → the 22 names appear in the drop-down.
    - `https://YOUR-SITE/admin?skupina=7` → sign in with Google → table, statistics, names panel and PDF work.
    - Send one test submission and delete the test row in `Sheet1` afterwards.
-7. **Give out the links** (see `README.md`). Tell group 7 to use `…/?skupina=7` – the old bare link
-   now shows a group chooser.
+7. **Give out the links** (see `README.md`). Members of every group can use the same link, `https://YOUR-SITE/`: after signing in, linked accounts go straight to their form;
+   an account that is not linked yet is asked for its group. Old `…/?skupina=7` links keep working.
 8. **Lock the spreadsheet (last step).**
    - Spreadsheet → *Share → General access → **Restricted***.
    - Google Cloud Console → *APIs & Services → Credentials* → **delete the API key** the old admin
