@@ -154,3 +154,19 @@ How to roll this out: `SETUP.md`, section E.
 | Google shows "unverified app" when authorizing the script | Normal for your own Apps Script: Advanced → Go to … (unsafe) → Allow |
 
 More in `SETUP.md`.
+
+## Days in the form (DEFAULT / MANUAL)
+
+Per group, in the admin page (**📅 Dani u obrascu**):
+
+- **DEFAULT** – exactly as before: Petak and Subota (vrijeme odlaska, ručak, večera) and Nedjelja (ručak, večera).
+- **MANUAL** – tick any of PONEDJELJAK … NEDJELJA. Every ticked day has *vrijeme odlaska*, *ručak* and *večera* (Nedjelja gets a departure time too).
+
+The setting is stored in the `Postavke` tab (one row per group) and stays until you change it. It controls the member form, the
+statistics cards (extra days get *Ručak/Večera* counters; days that are not enabled are hidden) and the PDF.
+
+Rules in MANUAL (DEFAULT behaves as before): a departure time on one day locks IDEM PRIJE PETKA, OSTAJEM, the departure times of
+the other days and **every later day**; meals of earlier days stay selectable; the meal-by-time rule applies to the departure day.
+A stay reason locks all departure times. IDEM PRIJE PETKA locks everything.
+
+Answers for Ponedjeljak–Četvrtak and the Sunday departure time are stored in `Sheet1` columns **P:AB** (columns A:O are unchanged).

@@ -193,3 +193,13 @@ A member with two Google accounts needs both addresses in the same row.
 
 **Rolling back the whole feature:** put back the previous `Code.gs`/`index.html`/`admin.html`; the extra column in `Imena`
 is harmless.
+
+---
+
+## F. Enabling extra days (one-time update)
+
+1. Paste the new `Code.gs`, save, run **`setup`** once (creates the `Postavke` tab and the headers P:AB in `Sheet1`), then
+   *Deploy → Manage deployments → ✏️ → New version → Deploy*.
+2. Upload `admin.html`, then `index.html`. Wait for *Ready*, press Ctrl+F5.
+3. Admin page → **📅 Dani u obrascu** → choose MANUAL, tick the days, **Spremi**. Members see the change the next time they sign in
+   (or reload). Switch back to DEFAULT the same way.

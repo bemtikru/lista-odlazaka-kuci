@@ -81,3 +81,10 @@ Total width ≈ 187 mm.
 
 The same numbers appear in the dashboard cards (*Nedostaje*, *Noći na petak*, *Noći na subotu*, *Ostaje cijeli vikend*).
 A total of 0 is left blank. Members without a submission are not counted in these totals.
+
+## Days other than the default
+
+The day columns come from the group's setting (see `README.md`, *Days in the form*). Each day is `vrijeme odlaska | ručak | večera`
+(Nedjelja in DEFAULT: ručak, večera). Days are laid out left to right in week order. When they do not fit the A4 width they
+**continue on the next page**: R.BR., PREZIME and IME are repeated, NEDJELJA/OSTAJE and the title appear as on page 1, and every
+page has its own UKUPNO row. Colours: Petak, Subota, Nedjelja as before; Ponedjeljak yellow, Utorak orange, Srijeda lilac, Četvrtak teal.
