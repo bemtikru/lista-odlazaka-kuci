@@ -1024,6 +1024,7 @@ doc.addFont(
             };
             const hasT = function(k) { return DAY[k].w.length === 3; };
             const dayW = function(k) { return DAY[k].w.reduce(function(s, v) { return s + v; }, 0); };
+            const showStay = !manual;   // u MANUAL načinu stupac OSTAJE se ne ispisuje
 
             const blank = function() { const o = { ne: '', os: '' }; Object.keys(DAY).forEach(function(k) { o[k] = { t: ':', r: '', v: '' }; }); return o; };
             const dataMap = {};
@@ -1107,7 +1108,7 @@ doc.addFont(
             });
 
             // Dani se slažu na stranice: kad se ne stanu u širinu A4, nastavljaju na sljedećoj (s ponovljenim imenima)
-            const pages=[]; let cur=[], used=idW[0]+idW[1]+idW[2]+nedW+ostW;
+            const pages=[]; let cur=[], used=idW[0]+idW[1]+idW[2]+nedW+(showStay?ostW:0);
             cfg.days.forEach(function(k){
                 if(cur.length && used+dayW(k)>MAXW){ pages.push(cur); cur=[]; used=idW[0]+idW[1]+idW[2]; }
                 cur.push(k); used+=dayW(k);
@@ -1123,7 +1124,7 @@ doc.addFont(
                 dc(x,sY,idW[2],hH,'IME',null,[0,0,0],10,1,'center');x+=idW[2];
                 if (first) {
                     dc(x, sY, nedW, hH, 'NEDOSTAJE', [255, 255, 224], [0,0,0], 8, 1, 'center', 90);x+=nedW;
-                    dc(x,sY,ostW,hH,['OSTAJE','- razlog'],null,clr.db,7,1,'center');x+=ostW;
+                    if (showStay) { dc(x,sY,ostW,hH,['OSTAJE','- razlog'],null,clr.db,7,1,'center');x+=ostW; }
                 }
                 days.forEach(function(k){
                     const D=DAY[k], t=hasT(k), w=D.w, o=t?1:0; let cx=x;
@@ -1143,8 +1144,10 @@ doc.addFont(
                     dc(x2,y,idW[2],rH,pe.i,null,[0,0,0],rowFs,0,'left');x2+=idW[2];
                     if (first) {
                         dc(x2,y,nedW,rH,d.ne,null,[0,0,0],rowFs,0,'center');x2+=nedW;
-                        const fr=fitReason(d.os);
-                        dc(x2,y,ostW,rH,fr.t,null,[0,0,0],fr.s,0,'center');x2+=ostW;
+                        if (showStay) {
+                            const fr=fitReason(d.os);
+                            dc(x2,y,ostW,rH,fr.t,null,[0,0,0],fr.s,0,'center');x2+=ostW;
+                        }
                     }
                     days.forEach(function(k){
                         const w=DAY[k].w, o=hasT(k)?1:0; let cx=x2;
@@ -1162,7 +1165,7 @@ doc.addFont(
                 dc(x3,uY,idW[2],rH,'UKUPNO:',null,[0,0,0],rowFs,1,'left');x3+=idW[2];
                 if (first) {
                     dc(x3,uY,nedW,rH,tot.ne||'',null,[0,0,0],rowFs,1,'center');x3+=nedW;
-                    dc(x3,uY,ostW,rH,tot.os||'',null,[0,0,0],rowFs,1,'center');x3+=ostW;
+                    if (showStay) { dc(x3,uY,ostW,rH,tot.os||'',null,[0,0,0],rowFs,1,'center');x3+=ostW; }
                 }
                 days.forEach(function(k){
                     const w=DAY[k].w, o=hasT(k)?1:0; let cx=x3;
@@ -1217,6 +1220,7 @@ doc.addFont(
             show(['petakRucak', 'petakVecera', 'nightsFri'], active.indexOf('petak') >= 0);
             show(['subotaRucak', 'subotaVecera', 'nightsSat'], active.indexOf('subota') >= 0);
             show(['nedjeljaRucak', 'nedjeljaVecera'], active.indexOf('nedjelja') >= 0);
+            show(['stayWeekend'], groupConfig.mode !== 'MANUAL');
             const want = [];
             active.filter(function(d) { return ADAY_EXTRA.indexOf(d) >= 0; }).forEach(function(d) { want.push(d + '_r', d + '_v'); });
             const have = Array.prototype.map.call(document.querySelectorAll('.summary-card[data-dyn]'), function(c) { return c.dataset.dyn; });

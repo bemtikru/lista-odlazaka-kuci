@@ -797,6 +797,10 @@
                     (hasTime(d) ? field(d + '_vrijeme_odlaska', 'Vrijeme odlaska', 'clock', TIMES) : '') +
                     '<div class="row2">' + field(d + '_rucak', 'Ručak', 'food', ['-', 'DA']) + field(d + '_vecera', 'Večera', 'dinner', ['-', 'DA']) + '</div></div></section>';
             }).join('');
+            // MANUAL: "Ostajem cijeli vikend" se ne prikazuje (i ostaje na "-")
+            const stay = document.querySelector('select[name="ostajem_cijeli_vikend"]');
+            stay.closest('.form-group').style.display = cfg.mode === 'MANUAL' ? 'none' : '';
+            if (cfg.mode === 'MANUAL') stay.value = '-';
         }
 
         // Postavka dana stiže iz skripte (uz profil ili uz popis imena); obrazac se iscrtava ponovno samo ako se promijenila
