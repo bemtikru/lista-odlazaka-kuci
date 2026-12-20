@@ -170,3 +170,10 @@ the other days and **every later day**; meals of earlier days stay selectable; t
 A stay reason locks all departure times. IDEM PRIJE PETKA locks everything.
 
 Answers for Ponedjeljak–Četvrtak and the Sunday departure time are stored in `Sheet1` columns **P:AB** (columns A:O are unchanged).
+
+## Staying signed in (members)
+
+After the first Google sign-in the member page remembers the login on that device for **30 days** (`MEMBER_SESSION_DAYS` in
+`Code.gs`; admins stay at 12 hours). On the next visit it opens straight on the form, without the Google popup. **Odjavi se** removes
+the saved login. The script re-checks the member's profile on every request, so removing an e-mail from `Imena` cuts that account off at once;
+to sign out every device at once, delete the `SESSION_SECRET` property of the script (Project settings → Script properties) and run `setup`.

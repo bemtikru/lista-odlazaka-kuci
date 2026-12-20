@@ -88,3 +88,9 @@ The day columns come from the group's setting (see `README.md`, *Days in the for
 (Nedjelja in DEFAULT: ručak, večera). Days are laid out left to right in week order. When they do not fit the A4 width they
 **continue on the next page**: R.BR., PREZIME and IME are repeated, NEDJELJA/OSTAJE and the title appear as on page 1, and every
 page has its own UKUPNO row. Colours: Petak, Subota, Nedjelja as before; Ponedjeljak yellow, Utorak orange, Srijeda lilac, Četvrtak teal.
+
+## Column order
+
+Days first (left to right in week order), then **OSTAJE – razlog** and **NEDOSTAJE** as the last two columns on the right. On a multi-page
+PDF these two columns are on the last page. The admin dashboard's first box is **PRIJAVE** (`x/y` members who submitted / members, with the
+names under **NISU ISPUNILI**).

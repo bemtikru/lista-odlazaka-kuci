@@ -221,6 +221,8 @@
             .header-controls { flex-direction: column; align-items: stretch; }
             .refresh-btn, .export-btn { width: 100%; }
         }
+        .missing-title { margin-top: 16px; font-size: 13px; letter-spacing: 0.05em; color: #555; font-weight: 700; }
+        .missing-title span { color: #667eea; }
         .days-row { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; }
         .days-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
         .days-row input:disabled + * , .days-row label:has(input:disabled) { opacity: 0.55; cursor: default; }
@@ -250,9 +252,11 @@
             </div>
 
             <div class="summary-cards">
-                <div class="summary-card">
-                    <h3>Ukupno prijava</h3>
+                <div class="summary-card missing-card">
+                    <h3>PRIJAVE</h3>
                     <div class="number" id="totalSubmissions">0</div>
+                    <h4 class="missing-title">NISU ISPUNILI (<span id="missingCount">0</span>)</h4>
+                    <ul class="missing-list" id="missingList"></ul>
                 </div>
                 <div class="summary-card">
                     <h3>Ukupno promjena</h3>
@@ -297,11 +301,6 @@
                 <div class="summary-card">
                     <h3>Večera Nedjelja</h3>
                     <div class="number" id="nedjeljaVecera">0</div>
-                </div>
-                <div class="summary-card missing-card">
-                    <h3>Nedostaje prijava</h3>
-                    <div class="number" id="missingCount">0</div>
-                    <ul class="missing-list" id="missingList"></ul>
                 </div>
             </div>
 
@@ -1107,25 +1106,30 @@ doc.addFont(
                 cfg.days.forEach(function(k){ if(d[k].r==='DA')tot[k].r++; if(d[k].v==='DA')tot[k].v++; });
             });
 
-            // Dani se slažu na stranice: kad se ne stanu u širinu A4, nastavljaju na sljedećoj (s ponovljenim imenima)
-            const pages=[]; let cur=[], used=idW[0]+idW[1]+idW[2]+nedW+(showStay?ostW:0);
+            // Dani se slažu na stranice (R.BR., PREZIME i IME na svakoj). Stupci OSTAJE i NEDOSTAJE su zadnji, s desne strane,
+            // na zadnjoj stranici. Kad se dani ne stanu u širinu A4, nastavljaju na sljedećoj stranici.
+            const idTotal=idW[0]+idW[1]+idW[2];
+            const extraW=nedW+(showStay?ostW:0);
+            const pages=[]; let cur=[], used=idTotal;
             cfg.days.forEach(function(k){
-                if(cur.length && used+dayW(k)>MAXW){ pages.push(cur); cur=[]; used=idW[0]+idW[1]+idW[2]; }
+                if(cur.length && used+dayW(k)>MAXW){ pages.push(cur); cur=[]; used=idTotal; }
                 cur.push(k); used+=dayW(k);
             });
             pages.push(cur);
+            for(;;){   // zadnja stranica mora primiti i stupce OSTAJE/NEDOSTAJE; ako ne stanu, zadnji dan prelazi na novu stranicu
+                const lastPage=pages[pages.length-1];
+                const w=idTotal+lastPage.reduce(function(s,k){return s+dayW(k);},0);
+                if(w+extraW<=MAXW || lastPage.length<2) break;
+                pages.push([lastPage.pop()]);
+            }
 
-            function drawPage(first, days, pageNo) {
+            function drawPage(days, pageNo, isLast) {
                 if (pageNo > 0) doc.addPage();
                 drawTitle();
                 let x=sX;
                 dc(x,sY,idW[0],hH,'R.BR.',null,[0,0,0],10,1,'center');x+=idW[0];
                 dc(x,sY,idW[1],hH,'PREZIME',null,[0,0,0],10,1,'center');x+=idW[1];
                 dc(x,sY,idW[2],hH,'IME',null,[0,0,0],10,1,'center');x+=idW[2];
-                if (first) {
-                    dc(x, sY, nedW, hH, 'NEDOSTAJE', [255, 255, 224], [0,0,0], 8, 1, 'center', 90);x+=nedW;
-                    if (showStay) { dc(x,sY,ostW,hH,['OSTAJE','- razlog'],null,clr.db,7,1,'center');x+=ostW; }
-                }
                 days.forEach(function(k){
                     const D=DAY[k], t=hasT(k), w=D.w, o=t?1:0; let cx=x;
                     dc(x,sY,dayW(k),hH/2,D.n,D.c,clr.db,10,1,'center');
@@ -1134,6 +1138,10 @@ doc.addFont(
                     dc(cx,sY+hH/2,w[o+1],hH/2,['prijava','VEČERA'],D.c,clr.r,7,1,'center');
                     x+=dayW(k);
                 });
+                if (isLast) {
+                    if (showStay) { dc(x,sY,ostW,hH,['OSTAJE','- razlog'],null,clr.db,7,1,'center');x+=ostW; }
+                    dc(x,sY,nedW,hH,'NEDOSTAJE',[255,255,224],[0,0,0],8,1,'center',90);x+=nedW;
+                }
 
                 people.forEach(function(pe,i){
                     const d=dataMap[pe.p+' '+pe.i]||blank();
@@ -1142,13 +1150,6 @@ doc.addFont(
                     dc(x2,y,idW[0],rH,pe.n+'.',null,[0,0,0],rowFs,0,'center');x2+=idW[0];
                     dc(x2,y,idW[1],rH,pe.p,null,[0,0,0],rowFs,0,'left');x2+=idW[1];
                     dc(x2,y,idW[2],rH,pe.i,null,[0,0,0],rowFs,0,'left');x2+=idW[2];
-                    if (first) {
-                        dc(x2,y,nedW,rH,d.ne,null,[0,0,0],rowFs,0,'center');x2+=nedW;
-                        if (showStay) {
-                            const fr=fitReason(d.os);
-                            dc(x2,y,ostW,rH,fr.t,null,[0,0,0],fr.s,0,'center');x2+=ostW;
-                        }
-                    }
                     days.forEach(function(k){
                         const w=DAY[k].w, o=hasT(k)?1:0; let cx=x2;
                         if (o) { dc(cx,y,w[0],rH,d[k].t,null,[0,0,0],rowFs,0,'center');cx+=w[0]; }
@@ -1156,6 +1157,13 @@ doc.addFont(
                         dc(cx,y,w[o+1],rH,d[k].v,null,[0,0,0],rowFs,0,'center');
                         x2+=dayW(k);
                     });
+                    if (isLast) {
+                        if (showStay) {
+                            const fr=fitReason(d.os);
+                            dc(x2,y,ostW,rH,fr.t,null,[0,0,0],fr.s,0,'center');x2+=ostW;
+                        }
+                        dc(x2,y,nedW,rH,d.ne,null,[0,0,0],rowFs,0,'center');
+                    }
                 });
 
                 const uY=sY+hH+(people.length*rH);
@@ -1163,10 +1171,6 @@ doc.addFont(
                 dc(x3,uY,idW[0],rH,'',null,[0,0,0],rowFs,0,'center');x3+=idW[0];
                 dc(x3,uY,idW[1],rH,'',null,[0,0,0],rowFs,0,'left');x3+=idW[1];
                 dc(x3,uY,idW[2],rH,'UKUPNO:',null,[0,0,0],rowFs,1,'left');x3+=idW[2];
-                if (first) {
-                    dc(x3,uY,nedW,rH,tot.ne||'',null,[0,0,0],rowFs,1,'center');x3+=nedW;
-                    if (showStay) { dc(x3,uY,ostW,rH,tot.os||'',null,[0,0,0],rowFs,1,'center');x3+=ostW; }
-                }
                 days.forEach(function(k){
                     const w=DAY[k].w, o=hasT(k)?1:0; let cx=x3;
                     if (o) {   // NOĆI NA PETAK / NOĆI NA SUBOTU ispod vremena odlaska petka i subote
@@ -1176,8 +1180,12 @@ doc.addFont(
                     dc(cx,uY,w[o+1],rH,tot[k].v||'',null,[0,0,0],rowFs,1,'center');
                     x3+=dayW(k);
                 });
+                if (isLast) {
+                    if (showStay) { dc(x3,uY,ostW,rH,tot.os||'',null,[0,0,0],rowFs,1,'center');x3+=ostW; }
+                    dc(x3,uY,nedW,rH,tot.ne||'',null,[0,0,0],rowFs,1,'center');
+                }
             }
-            pages.forEach(function(days,i){ drawPage(i===0, days, i); });
+            pages.forEach(function(days,i){ drawPage(days, i, i===pages.length-1); });
 
             doc.save('odlazak-kuci-os'+currentGroup+'-'+currentWeek+'.pdf');
         }
@@ -1226,14 +1234,14 @@ doc.addFont(
             const have = Array.prototype.map.call(document.querySelectorAll('.summary-card[data-dyn]'), function(c) { return c.dataset.dyn; });
             if (have.join(',') === want.join(',')) return;
             document.querySelectorAll('.summary-card[data-dyn]').forEach(function(c) { c.remove(); });
-            const before = document.getElementById('missingCount').closest('.summary-card');
+            const grid = document.querySelector('.summary-cards');
             want.forEach(function(key) {
                 const d = key.split('_')[0], kind = key.split('_')[1];
                 const card = document.createElement('div');
                 card.className = 'summary-card';
                 card.dataset.dyn = key;
                 card.innerHTML = '<h3>' + (kind === 'r' ? 'Ručak ' : 'Večera ') + ADAY_LABEL[d] + '</h3><div class="number" id="dyn_' + key + '">0</div>';
-                before.parentNode.insertBefore(card, before);
+                grid.appendChild(card);
             });
             if (typeof renderSummary === 'function') renderSummary();
         }

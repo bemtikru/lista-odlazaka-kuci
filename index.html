@@ -101,7 +101,8 @@
         .card, .profile-box {
             background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; text-align: left;
         }
-        .profile-who { font-weight: 700; font-size: 14px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .profile-who strong { font-weight: 800; letter-spacing: 0.02em; }
+        .profile-who { font-weight: 400; font-size: 14px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .trace-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
         .trace-head { color: var(--muted); font-size: clamp(10.5px, 3.4vw, 13px); white-space: nowrap; }
         .trace-line { font-size: 14px; margin: 3px 0; }
@@ -191,7 +192,13 @@
             .trace-top { gap: 4px 6px; }
             .trace-none, .trace-ok { padding: 3px 8px; }
         }
-        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @keyframes boxflash {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(101, 230, 193, 0); background: var(--card); }
+            25% { box-shadow: 0 0 0 4px rgba(101, 230, 193, 0.9), 0 0 30px rgba(101, 230, 193, 0.55); background: rgba(101, 230, 193, 0.2); }
+            60% { box-shadow: 0 0 0 2px rgba(101, 230, 193, 0.4); background: rgba(101, 230, 193, 0.08); }
+        }
+        .profile-box.flash { animation: boxflash 1.3s ease-out 2; }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .profile-box.flash { animation: none; box-shadow: 0 0 0 3px var(--mint); } }
     </style>
 </head>
 <body>
@@ -378,6 +385,7 @@
             try {
                 const result = await callApi({ action: 'studentLogin', credential: credential, week: getCurrentWeek() });
                 studentSession = { token: result.session, expires: result.expires };
+                saveSession(studentSession);
                 userInfo.email = result.email || userInfo.email;
                 applyStudentState(result);
                 hint.textContent = '';
@@ -505,7 +513,7 @@
                 select.appendChild(opt);
                 select.value = full;
                 nameSection().style.display = 'none';
-                document.getElementById('profileWho').textContent = 'Prijavljeni ste kao ' + full + ' (' + profile.skupina + '. odgojna skupina)';
+                setProfileWho(full);
                 setGroupLabel(profile.skupina);
                 box.style.display = 'block';
                 renderTrace(result.last);
@@ -528,6 +536,7 @@
         }
 
         function endStudentSession(message) {
+            clearSavedSession();
             studentSession = null;
             profile = null;
             requireProfile = false;
@@ -635,7 +644,11 @@
                 if (!profile) document.getElementById('profileWho').textContent = '';
                 renderTrace(result.last);
                 const pbox = document.getElementById('profileBox');
-                if (pbox.style.display !== 'none' && pbox.scrollIntoView) pbox.scrollIntoView({ behavior: 'smooth', block: 'start' });   // da se vidi što je poslano
+                try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}   // natrag na vrh, gdje se vidi status
+                pbox.classList.remove('flash');
+                void pbox.offsetWidth;   // ponovno pokreće animaciju
+                pbox.classList.add('flash');
+                setTimeout(() => pbox.classList.remove('flash'), 2800);
                 
                 successMsg.classList.add('show');
                 setTimeout(() => {
@@ -722,16 +735,19 @@
         }
         // "Prijavljeni ste kao Ime Prezime (7. odgojna skupina)" u jednom retku; ako ni najmanja slova ne stanu,
         // izostavlja se skupina (ionako piše u podnaslovu)
+        // "Prijavljeni ste kao PREZIME IME" - ime i prezime velikim slovima i podebljano (skupina je već u podnaslovu)
+        function setProfileWho(full) {
+            const who = document.getElementById('profileWho');
+            const name = document.createElement('strong');
+            name.textContent = full.toLocaleUpperCase('hr-HR');
+            who.textContent = 'Prijavljeni ste kao ';
+            who.appendChild(name);
+        }
+
         function refitProfileLine() {
             const who = document.getElementById('profileWho');
             if (!profile || !who.offsetParent) return;
-            const full = profile.prezime + ' ' + profile.ime;
-            who.textContent = 'Prijavljeni ste kao ' + full + ' (' + profile.skupina + '. odgojna skupina)';
-            fitOneLine(who, 14, 11);
-            if (who.scrollWidth > who.clientWidth) {
-                who.textContent = 'Prijavljeni ste kao ' + full;
-                fitOneLine(who, 14, 10);
-            }
+            fitOneLine(who, 14, 10);
         }
         window.addEventListener('resize', refitProfileLine);
 
@@ -762,6 +778,7 @@
             setGroupLabel(GROUP);
             initializeGoogleSignIn();
             setupFormRules();
+            restoreSession();
         });
 
         // ===== Dani u obrascu: DEFAULT (petak, subota, nedjelja) ili MANUAL (dani koje odabere admin) =====
@@ -868,6 +885,37 @@
             });
             renderDays(dayConfig);
             applyRules();
+        }
+        // ===== Zapamćena prijava: sesija se sprema na uređaju (do 30 dana ili do odjave), pa nema Google prozora =====
+        const SESSION_KEY = 'lok_session';
+        function saveSession(sess) { try { localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); } catch (e) {} }
+        function clearSavedSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+        function loadSavedSession() {
+            try {
+                const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+                return (sess && sess.token && sess.expires > Date.now()) ? sess : null;
+            } catch (e) { return null; }
+        }
+
+        async function restoreSession() {
+            const saved = loadSavedSession();
+            if (!saved) { clearSavedSession(); return; }
+            const hint = document.getElementById('loginHint');
+            hint.className = 'login-hint info';
+            hint.textContent = 'Prijava u tijeku…';
+            try {
+                const result = await callApi({ action: 'myStatus', session: saved.token, week: getCurrentWeek() });
+                studentSession = saved;
+                userInfo = { email: result.email };
+                applyStudentState(result);
+                hint.textContent = '';
+                hint.className = 'login-hint';
+                showFormScreen();
+            } catch (error) {
+                hint.className = 'login-hint';
+                if (error.code === 'SESSION') { clearSavedSession(); hint.textContent = ''; }   // istekla ili nevažeća: ponovno Google prijava
+                else hint.textContent = error.message;
+            }
         }
     </script>
 </body>
