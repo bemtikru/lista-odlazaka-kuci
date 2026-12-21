@@ -223,6 +223,10 @@
         }
         .missing-title { margin-top: 16px; font-size: 13px; letter-spacing: 0.05em; color: #555; font-weight: 700; }
         .missing-title span { color: #667eea; }
+        .day-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 6px 0; border-bottom: 1px solid #eee; }
+        .day-pick .day-main { min-width: 140px; font-weight: 600; }
+        .day-pick label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+        .day-pick label:has(input:disabled) { opacity: 0.55; cursor: default; }
         .days-row { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; }
         .days-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
         .days-row input:disabled + * , .days-row label:has(input:disabled) { opacity: 0.55; cursor: default; }
@@ -599,16 +603,37 @@ AAEAAAASAQAABAAgR0RFRqZDpEwAAAOQAAACWEdQT1NOLGgfAABalAAAWPxHU1VC+5TlMQAARJwAABX2
             }
         }
 
+        // Tablica prikazuje samo odabrane dane (i obroke) postavke grupe; u DEFAULT načinu petak, subota, nedjelja
+        function tableColumns() {
+            const cfg = groupConfig, manual = cfg.mode === 'MANUAL';
+            const cols = [
+                { h: 'Vrijeme', get: function(row) { return new Date(row[0]).toLocaleString('hr-HR'); } },
+                { h: 'Email', get: function(row) { return row[2]; } },
+                { h: 'Ime i Prezime', strong: true, get: function(row) { return row[3]; } },
+                { h: 'Prije Petka', get: function(row) { return row[4]; } }
+            ];
+            if (!manual) cols.push({ h: 'Cijeli Vikend', get: function(row) { return row[5]; } });
+            cfg.days.forEach(function(d) {
+                const ix = ADAY_IXALL[d];
+                if (d !== 'nedjelja' || manual) cols.push({ h: ADAY_LABEL[d] + ' Odlazak', get: function(row) { return row[ix[0]]; } });
+                if (mealOn(cfg, d, 'r')) cols.push({ h: ADAY_LABEL[d] + ' Ručak', get: function(row) { return row[ix[1]]; } });
+                if (mealOn(cfg, d, 'v')) cols.push({ h: ADAY_LABEL[d] + ' Večera', get: function(row) { return row[ix[2]]; } });
+            });
+            return cols;
+        }
+
         function displayData(rows) {
+            const cols = tableColumns();
+            const esc = function(v) { return String(v).replace(/[&<>"]/g, function(ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+            document.querySelector('#dataTable thead tr').innerHTML = cols.map(function(c) { return '<th>' + c.h + '</th>'; }).join('');
             const tbody = document.getElementById('dataTableBody');
             tbody.innerHTML = '';
             rows.forEach(function(row) {
                 const tr = document.createElement('tr');
-                const timestamp = new Date(row[0]).toLocaleString('hr-HR');
-                tr.innerHTML = '<td>' + timestamp + '</td><td>' + (row[2] || '-') + '</td><td><strong>' + (row[3] || '-') + '</strong></td>' +
-                    '<td>' + (row[4] || '-') + '</td><td>' + (row[5] || '-') + '</td><td>' + (row[6] || '-') + '</td>' +
-                    '<td>' + (row[7] || '-') + '</td><td>' + (row[8] || '-') + '</td><td>' + (row[9] || '-') + '</td>' +
-                    '<td>' + (row[10] || '-') + '</td><td>' + (row[11] || '-') + '</td><td>' + (row[12] || '-') + '</td><td>' + (row[13] || '-') + '</td>';
+                tr.innerHTML = cols.map(function(c) {
+                    const v = esc(c.get(row) || '-');
+                    return '<td>' + (c.strong ? '<strong>' + v + '</strong>' : v) + '</td>';
+                }).join('');
                 tbody.appendChild(tr);
             });
         }
@@ -654,8 +679,9 @@ AAEAAAASAQAABAAgR0RFRqZDpEwAAAOQAAACWEdQT1NOLGgfAABalAAAWPxHU1VC+5TlMQAARJwAABX2
 
             groupConfig.days.filter(function(d) { return ADAY_EXTRA.indexOf(d) >= 0; }).forEach(function(d) {
                 const ix = ADAY_IX[d];
-                el('dyn_' + d + '_r').textContent = latest.filter(function(r) { return r[ix[1]] === 'DA'; }).length;
-                el('dyn_' + d + '_v').textContent = latest.filter(function(r) { return r[ix[2]] === 'DA'; }).length;
+                const rEl = document.getElementById('dyn_' + d + '_r'), vEl = document.getElementById('dyn_' + d + '_v');
+                if (rEl) rEl.textContent = latest.filter(function(r) { return r[ix[1]] === 'DA'; }).length;
+                if (vEl) vEl.textContent = latest.filter(function(r) { return r[ix[2]] === 'DA'; }).length;
             });
             const list = el('missingList');
             list.innerHTML = '';
@@ -983,6 +1009,24 @@ AAEAAAASAQAABAAgR0RFRqZDpEwAAAOQAAACWEdQT1NOLGgfAABalAAAWPxHU1VC+5TlMQAARJwAABX2
             return start + '-' + dm(sun) + sun.getUTCFullYear() + '.';
         }
 
+        // Naslov PDF-a: od prvog do zadnjeg uključenog dana tog tjedna (DEFAULT = petak-nedjelja), npr. "22.12.-24.12.2026."
+        // Jedan dan: "22.12.2026."; prijelaz godine: "30.12.2026.-2.1.2027."
+        function formatDayRange(label, days) {
+            const m = /^(\d{4})-W(\d{1,2})$/.exec(label);
+            const order = ['ponedjeljak', 'utorak', 'srijeda', 'cetvrtak', 'petak', 'subota', 'nedjelja'];
+            const idx = (days || []).map(function(d) { return order.indexOf(d); }).filter(function(i) { return i >= 0; });
+            if (!m || !idx.length) return formatWeekend(label);
+            const year = parseInt(m[1], 10), week = parseInt(m[2], 10);
+            const jan4 = new Date(Date.UTC(year, 0, 4));
+            const monday = new Date(jan4.getTime() + ((week - 1) * 7 - ((jan4.getUTCDay() || 7) - 1)) * 86400000);
+            const at = function(i) { return new Date(monday.getTime() + i * 86400000); };
+            const first = at(Math.min.apply(null, idx)), last = at(Math.max.apply(null, idx));
+            const dm = function(d) { return d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.'; };
+            if (first.getTime() === last.getTime()) return dm(first) + first.getUTCFullYear() + '.';
+            const start = (first.getUTCFullYear() !== last.getUTCFullYear()) ? dm(first) + first.getUTCFullYear() + '.' : dm(first);
+            return start + '-' + dm(last) + last.getUTCFullYear() + '.';
+        }
+
         function generatePDF(weekRows, currentWeek) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -1011,18 +1055,27 @@ doc.addFont(
             const people = getPeopleForPdf();
             const cfg = groupConfig;
             const manual = cfg.mode === 'MANUAL';
-            // naziv, boja, širine stupaca (mm), indeksi u retku prijave [vrijeme, ručak, večera]; nedjelja u DEFAULT načinu nema vrijeme
+            // naziv, boja, osnovne širine stupaca (mm) [vrijeme, ručak, večera], indeksi u retku prijave
             const DAY = {
-                ponedjeljak: { n: 'PONEDJELJAK', c: [255, 242, 204], w: [13.65, 12.93, 14.89], ix: [15, 16, 17] },
-                utorak:      { n: 'UTORAK',      c: [252, 228, 214], w: [13.65, 12.93, 14.89], ix: [18, 19, 20] },
-                srijeda:     { n: 'SRIJEDA',     c: [228, 223, 236], w: [13.65, 12.93, 14.89], ix: [21, 22, 23] },
-                cetvrtak:    { n: 'ČETVRTAK',    c: [214, 236, 235], w: [13.65, 12.93, 14.89], ix: [24, 25, 26] },
-                petak:       { n: 'PETAK',       c: [217, 226, 243], w: [13.65, 12.91, 14.89], ix: [6, 7, 8] },
-                subota:      { n: 'SUBOTA',      c: [226, 239, 217], w: [13.65, 12.95, 14.89], ix: [9, 10, 11] },
-                nedjelja:    { n: 'NEDJELJA',    c: [237, 237, 237], w: manual ? [13.65, 12.95, 14.78] : [12.95, 14.78], ix: [27, 12, 13] }
+                ponedjeljak: { n: 'PONEDJELJAK', c: [255, 242, 204], base: [13.65, 12.93, 14.89], ix: [15, 16, 17] },
+                utorak:      { n: 'UTORAK',      c: [252, 228, 214], base: [13.65, 12.93, 14.89], ix: [18, 19, 20] },
+                srijeda:     { n: 'SRIJEDA',     c: [228, 223, 236], base: [13.65, 12.93, 14.89], ix: [21, 22, 23] },
+                cetvrtak:    { n: 'ČETVRTAK',    c: [214, 236, 235], base: [13.65, 12.93, 14.89], ix: [24, 25, 26] },
+                petak:       { n: 'PETAK',       c: [217, 226, 243], base: [13.65, 12.91, 14.89], ix: [6, 7, 8] },
+                subota:      { n: 'SUBOTA',      c: [226, 239, 217], base: [13.65, 12.95, 14.89], ix: [9, 10, 11] },
+                nedjelja:    { n: 'NEDJELJA',    c: [237, 237, 237], base: [13.65, 12.95, 14.78], ix: [27, 12, 13] }
             };
-            const hasT = function(k) { return DAY[k].w.length === 3; };
-            const dayW = function(k) { return DAY[k].w.reduce(function(s, v) { return s + v; }, 0); };
+            // stupci dana: vrijeme (osim nedjelje u DEFAULT načinu), ručak i večera samo ako su uključeni
+            Object.keys(DAY).forEach(function(k) {
+                const D = DAY[k];
+                D.cols = [];
+                if (k !== 'nedjelja' || manual) D.cols.push({ kind: 't', w: D.base[0] });
+                if (mealOn(cfg, k, 'r')) D.cols.push({ kind: 'r', w: D.base[1] });
+                if (mealOn(cfg, k, 'v')) D.cols.push({ kind: 'v', w: D.base[2] });
+                const total = D.cols.reduce(function(s, c) { return s + c.w; }, 0);
+                if (D.cols.length && total < 24) D.cols[0].w += 24 - total;   // naslov dana mora stati u stupac
+            });
+            const dayW = function(k) { return DAY[k].cols.reduce(function(s, c) { return s + c.w; }, 0); };
             const showStay = !manual;   // u MANUAL načinu stupac OSTAJE se ne ispisuje
 
             const blank = function() { const o = { ne: '', os: '' }; Object.keys(DAY).forEach(function(k) { o[k] = { t: ':', r: '', v: '' }; }); return o; };
@@ -1051,7 +1104,7 @@ doc.addFont(
                 doc.setFont('RobotoCondensed');
                 doc.setTextColor(0, 0, 0);
                 doc.text(currentGroup+'. ODGOJNA SKUPINA',105,25,{align:'center'});
-                doc.text('ODLAZAK KUĆI '+formatWeekend(currentWeek),105,33,{align:'center'});
+                doc.text('ODLAZAK KUĆI '+formatDayRange(currentWeek,cfg.days),105,33,{align:'center'});
             }
 
             function dc(x, y, w, h, t, bg, tc, s, b, a, rot) {
@@ -1131,12 +1184,13 @@ doc.addFont(
                 dc(x,sY,idW[1],hH,'PREZIME',null,[0,0,0],10,1,'center');x+=idW[1];
                 dc(x,sY,idW[2],hH,'IME',null,[0,0,0],10,1,'center');x+=idW[2];
                 days.forEach(function(k){
-                    const D=DAY[k], t=hasT(k), w=D.w, o=t?1:0; let cx=x;
-                    dc(x,sY,dayW(k),hH/2,D.n,D.c,clr.db,10,1,'center');
-                    if (t) { dc(cx,sY+hH/2,w[0],hH/2,['vrijeme','odlaska'],D.c,[0,0,0],7,1,'center');cx+=w[0]; }
-                    dc(cx,sY+hH/2,w[o],hH/2,['prijava','RUČAK'],D.c,clr.r,7,1,'center');cx+=w[o];
-                    dc(cx,sY+hH/2,w[o+1],hH/2,['prijava','VEČERA'],D.c,clr.r,7,1,'center');
-                    x+=dayW(k);
+                    const D=DAY[k], tw=dayW(k); let cx=x;
+                    dc(x,sY,tw,hH/2,D.n,D.c,clr.db,tw<30?8:10,1,'center');
+                    D.cols.forEach(function(c){
+                        const lab=c.kind==='t'?['vrijeme','odlaska']:(c.kind==='r'?['prijava','RUČAK']:['prijava','VEČERA']);
+                        dc(cx,sY+hH/2,c.w,hH/2,lab,D.c,c.kind==='t'?[0,0,0]:clr.r,7,1,'center');cx+=c.w;
+                    });
+                    x+=tw;
                 });
                 if (isLast) {
                     if (showStay) { dc(x,sY,ostW,hH,['OSTAJE','- razlog'],null,clr.db,7,1,'center');x+=ostW; }
@@ -1151,10 +1205,10 @@ doc.addFont(
                     dc(x2,y,idW[1],rH,pe.p,null,[0,0,0],rowFs,0,'left');x2+=idW[1];
                     dc(x2,y,idW[2],rH,pe.i,null,[0,0,0],rowFs,0,'left');x2+=idW[2];
                     days.forEach(function(k){
-                        const w=DAY[k].w, o=hasT(k)?1:0; let cx=x2;
-                        if (o) { dc(cx,y,w[0],rH,d[k].t,null,[0,0,0],rowFs,0,'center');cx+=w[0]; }
-                        dc(cx,y,w[o],rH,d[k].r,null,[0,0,0],rowFs,0,'center');cx+=w[o];
-                        dc(cx,y,w[o+1],rH,d[k].v,null,[0,0,0],rowFs,0,'center');
+                        let cx=x2;
+                        DAY[k].cols.forEach(function(c){
+                            dc(cx,y,c.w,rH,c.kind==='t'?d[k].t:(c.kind==='r'?d[k].r:d[k].v),null,[0,0,0],rowFs,0,'center');cx+=c.w;
+                        });
                         x2+=dayW(k);
                     });
                     if (isLast) {
@@ -1172,12 +1226,12 @@ doc.addFont(
                 dc(x3,uY,idW[1],rH,'',null,[0,0,0],rowFs,0,'left');x3+=idW[1];
                 dc(x3,uY,idW[2],rH,'UKUPNO:',null,[0,0,0],rowFs,1,'left');x3+=idW[2];
                 days.forEach(function(k){
-                    const w=DAY[k].w, o=hasT(k)?1:0; let cx=x3;
-                    if (o) {   // NOĆI NA PETAK / NOĆI NA SUBOTU ispod vremena odlaska petka i subote
-                        dc(cx,uY,w[0],rH,(k==='petak'?tot.nf:(k==='subota'?tot.sT:''))||'',null,[0,0,0],rowFs,1,'center');cx+=w[0];
-                    }
-                    dc(cx,uY,w[o],rH,tot[k].r||'',null,[0,0,0],rowFs,1,'center');cx+=w[o];
-                    dc(cx,uY,w[o+1],rH,tot[k].v||'',null,[0,0,0],rowFs,1,'center');
+                    let cx=x3;
+                    DAY[k].cols.forEach(function(c){
+                        // NOĆI NA PETAK / NOĆI NA SUBOTU ispod vremena odlaska petka i subote
+                        const val=c.kind==='t'?(k==='petak'?tot.nf:(k==='subota'?tot.sT:'')):(c.kind==='r'?tot[k].r:tot[k].v);
+                        dc(cx,uY,c.w,rH,val||'',null,[0,0,0],rowFs,1,'center');cx+=c.w;
+                    });
                     x3+=dayW(k);
                 });
                 if (isLast) {
@@ -1200,6 +1254,8 @@ doc.addFont(
         const ADAY_LABEL = { ponedjeljak: 'Ponedjeljak', utorak: 'Utorak', srijeda: 'Srijeda', cetvrtak: 'Četvrtak', petak: 'Petak', subota: 'Subota', nedjelja: 'Nedjelja' };
         const ADAY_IX = { ponedjeljak: [15, 16, 17], utorak: [18, 19, 20], srijeda: [21, 22, 23], cetvrtak: [24, 25, 26] };   // vrijeme, ručak, večera u retku prijave
         const ADAY_EXTRA = ['ponedjeljak', 'utorak', 'srijeda', 'cetvrtak'];
+        const ADAY_IXALL = { ponedjeljak: [15, 16, 17], utorak: [18, 19, 20], srijeda: [21, 22, 23], cetvrtak: [24, 25, 26], petak: [6, 7, 8], subota: [9, 10, 11], nedjelja: [27, 12, 13] };
+        function mealOn(cfg, d, k) { return !cfg.meals || !cfg.meals[d] || cfg.meals[d][k] !== false; }   // k: 'r' ručak, 'v' večera
         let groupConfig = { mode: 'DEFAULT', days: ['petak', 'subota', 'nedjelja'] };
         let configFor = null;
 
@@ -1216,21 +1272,38 @@ doc.addFont(
             const manual = groupConfig.mode === 'MANUAL';
             document.querySelector('input[name="daysMode"][value="' + groupConfig.mode + '"]').checked = true;
             document.getElementById('daysChecks').innerHTML = ADAY_ORDER.map(function(d) {
-                return '<label><input type="checkbox" value="' + d + '"' + (groupConfig.days.indexOf(d) >= 0 ? ' checked' : '') + (manual ? '' : ' disabled') + '> ' + ADAY_LABEL[d].toUpperCase() + '</label>';
+                const on = groupConfig.days.indexOf(d) >= 0;
+                return '<div class="day-pick" data-day="' + d + '"><label class="day-main"><input type="checkbox" class="day-on" value="' + d + '"' + (on ? ' checked' : '') + '> ' + ADAY_LABEL[d].toUpperCase() + '</label>' +
+                    '<label><input type="checkbox" class="meal-r"' + (on && mealOn(groupConfig, d, 'r') ? ' checked' : '') + '> Ručak</label>' +
+                    '<label><input type="checkbox" class="meal-v"' + (on && mealOn(groupConfig, d, 'v') ? ' checked' : '') + '> Večera</label></div>';
             }).join('');
+            syncDayPicks();
             document.getElementById('daysSummary').textContent = '(' + (manual ? 'MANUAL: ' + groupConfig.days.length + (groupConfig.days.length === 1 ? ' dan' : ' dana') : 'DEFAULT') + ')';
+        }
+
+        // Dani i obroci se mogu mijenjati samo u MANUAL načinu; obroci samo za uključene dane
+        function syncDayPicks() {
+            const manual = document.querySelector('input[name="daysMode"]:checked').value === 'MANUAL';
+            document.querySelectorAll('#daysChecks .day-pick').forEach(function(row) {
+                const on = row.querySelector('.day-on');
+                on.disabled = !manual;
+                row.querySelectorAll('.meal-r, .meal-v').forEach(function(c) { c.disabled = !manual || !on.checked; });
+            });
         }
 
         // Kartice statistike prate dane: neuključeni dani se skrivaju, a dodatni dani dobivaju brojače ručka i večere
         function syncDayCards() {
             const active = groupConfig.days;
             const show = function(ids, on) { ids.forEach(function(id) { document.getElementById(id).closest('.summary-card').style.display = on ? '' : 'none'; }); };
-            show(['petakRucak', 'petakVecera', 'nightsFri'], active.indexOf('petak') >= 0);
-            show(['subotaRucak', 'subotaVecera', 'nightsSat'], active.indexOf('subota') >= 0);
-            show(['nedjeljaRucak', 'nedjeljaVecera'], active.indexOf('nedjelja') >= 0);
+            const meal = function(d, k) { return active.indexOf(d) >= 0 && mealOn(groupConfig, d, k); };
+            show(['nightsFri'], active.indexOf('petak') >= 0);
+            show(['nightsSat'], active.indexOf('subota') >= 0);
+            show(['petakRucak'], meal('petak', 'r')); show(['petakVecera'], meal('petak', 'v'));
+            show(['subotaRucak'], meal('subota', 'r')); show(['subotaVecera'], meal('subota', 'v'));
+            show(['nedjeljaRucak'], meal('nedjelja', 'r')); show(['nedjeljaVecera'], meal('nedjelja', 'v'));
             show(['stayWeekend'], groupConfig.mode !== 'MANUAL');
             const want = [];
-            active.filter(function(d) { return ADAY_EXTRA.indexOf(d) >= 0; }).forEach(function(d) { want.push(d + '_r', d + '_v'); });
+            active.filter(function(d) { return ADAY_EXTRA.indexOf(d) >= 0; }).forEach(function(d) { if (mealOn(groupConfig, d, 'r')) want.push(d + '_r'); if (mealOn(groupConfig, d, 'v')) want.push(d + '_v'); });
             const have = Array.prototype.map.call(document.querySelectorAll('.summary-card[data-dyn]'), function(c) { return c.dataset.dyn; });
             if (have.join(',') === want.join(',')) return;
             document.querySelectorAll('.summary-card[data-dyn]').forEach(function(c) { c.remove(); });
@@ -1246,20 +1319,27 @@ doc.addFont(
             if (typeof renderSummary === 'function') renderSummary();
         }
 
-        document.querySelectorAll('input[name="daysMode"]').forEach(function(r) {
-            r.addEventListener('change', function() {
-                const manual = document.querySelector('input[name="daysMode"]:checked').value === 'MANUAL';
-                document.querySelectorAll('#daysChecks input').forEach(function(c) { c.disabled = !manual; });
-            });
+        document.querySelectorAll('input[name="daysMode"]').forEach(function(r) { r.addEventListener('change', syncDayPicks); });
+        document.getElementById('daysChecks').addEventListener('change', function(e) {
+            if (e.target.classList.contains('day-on')) {   // uključen dan dobiva oba obroka; isključen ih gubi
+                const row = e.target.closest('.day-pick');
+                row.querySelectorAll('.meal-r, .meal-v').forEach(function(c) { c.checked = e.target.checked; });
+            }
+            syncDayPicks();
         });
         document.getElementById('saveDaysBtn').addEventListener('click', async function() {
             const btn = this, status = document.getElementById('daysStatus');
             const mode = document.querySelector('input[name="daysMode"]:checked').value;
-            const days = Array.prototype.map.call(document.querySelectorAll('#daysChecks input:checked'), function(c) { return c.value; });
+            const days = [], meals = {};
+            document.querySelectorAll('#daysChecks .day-pick').forEach(function(row) {
+                if (!row.querySelector('.day-on').checked) return;
+                days.push(row.dataset.day);
+                meals[row.dataset.day] = { r: row.querySelector('.meal-r').checked, v: row.querySelector('.meal-v').checked };
+            });
             btn.disabled = true;
             status.textContent = 'Spremam…';
             try {
-                await api('setConfig', { skupina: currentGroup, mode: mode, days: days });
+                await api('setConfig', { skupina: currentGroup, mode: mode, days: days, meals: meals });
                 status.textContent = 'Spremljeno. Članovi odmah vide nove dane, a PDF ih uključuje.';
                 loadData();
             } catch (error) {
