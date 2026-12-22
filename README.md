@@ -177,3 +177,11 @@ After the first Google sign-in the member page remembers the login on that devic
 `Code.gs`; admins stay at 12 hours). On the next visit it opens straight on the form, without the Google popup. **Odjavi se** removes
 the saved login. The script re-checks the member's profile on every request, so removing an e-mail from `Imena` cuts that account off at once;
 to sign out every device at once, delete the `SESSION_SECRET` property of the script (Project settings → Script properties) and run `setup`.
+
+### Meals per day (MANUAL)
+
+In the **📅 Dani u obrascu** panel every ticked day has its own **Ručak** and **Večera** switch (both on by default). Switch a meal off and it
+disappears from the member form, the PDF (that day keeps only its departure time), the meal statistics cards and the table at the bottom of
+the admin page. Example: Thursday with both meals off - members can still choose a departure time for Thursday. The table at the bottom
+always shows only the days (and meals) selected for the group. In the `Postavke` tab the cell *Dani* looks like
+`utorak,cetvrtak:-,petak:r` (no mark = both meals, `:r` lunch only, `:v` dinner only, `:-` no meals).

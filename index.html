@@ -58,6 +58,7 @@
             display: block; padding: 16px 10px; border-radius: 14px; background: var(--field);
             border: 1.5px solid rgba(168, 85, 247, 0.5); color: var(--text); font-weight: 700; text-decoration: none;
         }
+        .row2.one { grid-template-columns: 1fr; }
         .group-link:active { background: var(--violet); }
         button.group-link { width: 100%; font: inherit; cursor: pointer; }
         .pick-title { font-weight: 700; margin-bottom: 12px; }
@@ -787,7 +788,8 @@
         const DAY_ACC = { ponedjeljak: 'ponedjeljak', utorak: 'utorak', srijeda: 'srijedu', cetvrtak: 'četvrtak', petak: 'petak', subota: 'subotu', nedjelja: 'nedjelju' };
         const DAY_COLS = { ponedjeljak: [15, 16, 17], utorak: [18, 19, 20], srijeda: [21, 22, 23], cetvrtak: [24, 25, 26], petak: [6, 7, 8], subota: [9, 10, 11], nedjelja: [27, 12, 13] };   // vrijeme, ručak, večera u retku prijave
         let dayConfig = { mode: 'DEFAULT', days: ['petak', 'subota', 'nedjelja'] };
-        const hasTime = (d) => d !== 'nedjelja' || dayConfig.mode === 'MANUAL';   // nedjelja u DEFAULT načinu nema vrijeme odlaska
+        const hasTime = (d) => d !== 'nedjelja' || dayConfig.mode === 'MANUAL';
+        const mealOn = (d, k) => !dayConfig.meals || !dayConfig.meals[d] || dayConfig.meals[d][k] !== false;   // k: 'r' ručak, 'v' večera   // nedjelja u DEFAULT načinu nema vrijeme odlaska
 
         // Obroci ovise o vremenu odlaska: 5:00-11:00 nema obroka, 12:00-16:00 samo ručak, 17:00 i kasnije oba
         function mealsAllowedForTime(timeValue) {
@@ -812,7 +814,9 @@
                     '<svg class="ic lock-ico" aria-hidden="true"><use href="#i-lock"/></svg><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>' +
                     '<p class="day-lock-note" hidden></p><div class="day-body" id="body-' + d + '">' +
                     (hasTime(d) ? field(d + '_vrijeme_odlaska', 'Vrijeme odlaska', 'clock', TIMES) : '') +
-                    '<div class="row2">' + field(d + '_rucak', 'Ručak', 'food', ['-', 'DA']) + field(d + '_vecera', 'Večera', 'dinner', ['-', 'DA']) + '</div></div></section>';
+                    (mealOn(d, 'r') || mealOn(d, 'v') ? '<div class="row2' + (mealOn(d, 'r') && mealOn(d, 'v') ? '' : ' one') + '">' +
+                        (mealOn(d, 'r') ? field(d + '_rucak', 'Ručak', 'food', ['-', 'DA']) : '') +
+                        (mealOn(d, 'v') ? field(d + '_vecera', 'Večera', 'dinner', ['-', 'DA']) : '') + '</div>' : '') + '</div></section>';
             }).join('');
             // MANUAL: "Ostajem cijeli vikend" se ne prikazuje (i ostaje na "-")
             const stay = document.querySelector('select[name="ostajem_cijeli_vikend"]');
@@ -842,7 +846,7 @@
             let tDay = null;
             days.forEach((d) => { if (tDay === null && hasTime(d) && f(tName(d)).value !== '-') tDay = d; });
             const tIdx = tDay === null ? -1 : days.indexOf(tDay);
-            const lock = (el, locked) => { el.disabled = locked; if (locked) el.value = '-'; };
+            const lock = (el, locked) => { if (!el) return; el.disabled = locked; if (locked) el.value = '-'; };
             lock(f('idem_prije_petka'), stayOn || tDay !== null);
             lock(f('ostajem_cijeli_vikend'), idemOn || tDay !== null);
             days.forEach((d, i) => {
@@ -855,7 +859,7 @@
             // kartice dana: značka, lokot i razlog; stanje se čita iz stvarno isključenih polja
             document.querySelectorAll('#daysBox .day').forEach((card) => {
                 const d = card.dataset.day;
-                const names = [hasTime(d) ? tName(d) : null, d + '_rucak', d + '_vecera'].filter(Boolean);
+                const names = [hasTime(d) ? tName(d) : null, d + '_rucak', d + '_vecera'].filter((n) => n && f(n));
                 const locked = names.every((n) => f(n).disabled);
                 const picked = names.filter((n) => !f(n).disabled && f(n).value !== '-').length;
                 const head = card.querySelector('.day-head'), note = card.querySelector('.day-lock-note'), badge = card.querySelector('.badge');
