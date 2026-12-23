@@ -275,7 +275,7 @@
 
                 <section class="card form-section" data-card="week">
                     <div class="form-group">
-                        <label class="lbl" for="f_idem_prije_petka"><svg class="ic" aria-hidden="true"><use href="#i-run"/></svg> Idem prije petka / nisam u domu cijeli tjedan</label>
+                        <label class="lbl" for="f_idem_prije_petka"><svg class="ic" aria-hidden="true"><use href="#i-run"/></svg> <span id="idemLabelText">Idem prije petka / nisam u domu cijeli tjedan</span></label>
                         <select class="form-select" id="f_idem_prije_petka" name="idem_prije_petka">
                         <option value="-">-</option>
                         <option value="DA">DA</option>
@@ -456,7 +456,7 @@
         // Prijava (redak iz tablice) -> samo ispunjeno, što kraće
         function describeSubmission(row) {
             const has = (v) => !!v && v !== '-' && v !== ':';
-            if (row[4] === 'DA') return ['Idem prije petka'];
+            if (row[4] === 'DA') return ['Idem ' + beforeFirstDay()];
             const lines = [];
             if (has(row[5])) lines.push(row[5] === 'DA' ? 'Ostajem' : 'Ostajem: ' + row[5]);
             DAY_ORDER.forEach((d) => {
@@ -786,6 +786,9 @@
         const DAY_ORDER = ['ponedjeljak', 'utorak', 'srijeda', 'cetvrtak', 'petak', 'subota', 'nedjelja'];
         const DAY_NAME = { ponedjeljak: 'Ponedjeljak', utorak: 'Utorak', srijeda: 'Srijeda', cetvrtak: 'Četvrtak', petak: 'Petak', subota: 'Subota', nedjelja: 'Nedjelja' };
         const DAY_ACC = { ponedjeljak: 'ponedjeljak', utorak: 'utorak', srijeda: 'srijedu', cetvrtak: 'četvrtak', petak: 'petak', subota: 'subotu', nedjelja: 'nedjelju' };
+        const DAY_GEN = { ponedjeljak: 'ponedjeljka', utorak: 'utorka', srijeda: 'srijede', cetvrtak: 'četvrtka', petak: 'petka', subota: 'subote', nedjelja: 'nedjelje' };
+        // "prije petka" u DEFAULT načinu; u MANUAL načinu prvi uključeni dan, npr. "prije utorka"
+        const beforeFirstDay = () => 'prije ' + DAY_GEN[dayConfig.days[0]];
         const DAY_COLS = { ponedjeljak: [15, 16, 17], utorak: [18, 19, 20], srijeda: [21, 22, 23], cetvrtak: [24, 25, 26], petak: [6, 7, 8], subota: [9, 10, 11], nedjelja: [27, 12, 13] };   // vrijeme, ručak, večera u retku prijave
         let dayConfig = { mode: 'DEFAULT', days: ['petak', 'subota', 'nedjelja'] };
         const hasTime = (d) => d !== 'nedjelja' || dayConfig.mode === 'MANUAL';
@@ -822,6 +825,7 @@
             const stay = document.querySelector('select[name="ostajem_cijeli_vikend"]');
             stay.closest('.form-group').style.display = cfg.mode === 'MANUAL' ? 'none' : '';
             if (cfg.mode === 'MANUAL') stay.value = '-';
+            document.getElementById('idemLabelText').textContent = 'Idem ' + beforeFirstDay() + ' / nisam u domu cijeli tjedan';
         }
 
         // Postavka dana stiže iz skripte (uz profil ili uz popis imena); obrazac se iscrtava ponovno samo ako se promijenila
@@ -866,14 +870,14 @@
                 card.classList.toggle('locked', locked);
                 head.disabled = locked;
                 note.hidden = !locked;
-                if (locked) note.textContent = idemOn ? 'Zaključano jer idete prije petka.' : (tDay ? 'Zaključano jer ste odabrali odlazak u ' + DAY_ACC[tDay] + '.' : 'Zaključano.');
+                if (locked) note.textContent = idemOn ? 'Zaključano jer idete ' + beforeFirstDay() + '.' : (tDay ? 'Zaključano jer ste odabrali odlazak u ' + DAY_ACC[tDay] + '.' : 'Zaključano.');
                 badge.textContent = locked ? 'Zaključano' : (picked ? picked + (picked === 1 ? ' odabir' : ' odabira') : 'Nije odabrano');
                 badge.classList.toggle('on', !locked && picked > 0);
             });
             const weekNote = document.getElementById('weekLockNote');
             const anyTop = f('idem_prije_petka').disabled || f('ostajem_cijeli_vikend').disabled;
             weekNote.hidden = !anyTop;
-            if (anyTop) weekNote.textContent = 'Neka polja su zaključana jer ' + (stayOn ? 'ste odabrali razlog ostanka.' : (idemOn ? 'idete prije petka.' : 'ste odabrali vrijeme odlaska.'));
+            if (anyTop) weekNote.textContent = 'Neka polja su zaključana jer ' + (stayOn ? 'ste odabrali razlog ostanka.' : (idemOn ? 'idete ' + beforeFirstDay() + '.' : 'ste odabrali vrijeme odlaska.'));
         }
 
         function setupFormRules() {
