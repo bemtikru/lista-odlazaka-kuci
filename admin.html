@@ -73,26 +73,28 @@
         .loading { text-align: center; padding: 40px; color: #666; font-size: 16px; }
         .no-data { text-align: center; padding: 40px; color: #999; font-size: 16px; }
         .summary-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
+            display: flex;
+            flex-wrap: wrap;   /* na računalu sve kartice u jednom retku (dijele širinu); kad ne stanu, prelaze u sljedeći */
+            gap: 12px;
             margin-bottom: 20px;
         }
+        .summary-cards > .summary-card { flex: 1 1 105px; max-width: 200px; min-width: 0; }
+        .summary-cards > .missing-card { flex: 1 1 100%; max-width: none; }   /* veliki okvir PRIJAVE */
+        @media (max-width: 640px) { .summary-cards { gap: 15px; } .summary-cards > .summary-card { flex-basis: 100%; max-width: none; } }
         .summary-card {
             background: white;
-            padding: 20px;
+            padding: 16px 14px;
             border-radius: 15px;
             box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
         }
         .summary-card h3 {
-            font-size: 14px;
+            font-size: 12px;
             color: #666;
             margin-bottom: 8px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
         .summary-card .number { font-size: 32px; font-weight: 700; color: #667eea; }
-        .missing-card { grid-column: 1 / -1; }
         .missing-list {
             list-style: none;
             margin-top: 12px;
@@ -263,12 +265,12 @@
                     <ul class="missing-list" id="missingList"></ul>
                 </div>
                 <div class="summary-card">
-                    <h3>Ukupno promjena</h3>
-                    <div class="number" id="totalChanges">0</div>
-                </div>
-                <div class="summary-card">
                     <h3>Nedostaje</h3>
                     <div class="number" id="awayCount">0</div>
+                </div>
+                <div class="summary-card">
+                    <h3>Ostaje cijeli vikend</h3>
+                    <div class="number" id="stayWeekend">0</div>
                 </div>
                 <div class="summary-card">
                     <h3>Noći na petak</h3>
@@ -293,10 +295,6 @@
                 <div class="summary-card">
                     <h3>Večera Subota</h3>
                     <div class="number" id="subotaVecera">0</div>
-                </div>
-                <div class="summary-card">
-                    <h3>Ostaje cijeli vikend</h3>
-                    <div class="number" id="stayWeekend">0</div>
                 </div>
                 <div class="summary-card">
                     <h3>Ručak Nedjelja</h3>
@@ -658,7 +656,6 @@ AAEAAAASAQAABAAgR0RFRqZDpEwAAAOQAAACWEdQT1NOLGgfAABalAAAWPxHU1VC+5TlMQAARJwAABX2
             const el = function(id) { return document.getElementById(id); };
 
             el('totalSubmissions').textContent = latest.length + '/' + (namesList ? namesList.length : '–');
-            el('totalChanges').textContent = rows.length - latestAll.length;   // prijave koje su zamijenile raniju prijavu iste osobe
             const countDA = function(idx) { return latest.filter(function(r) { return r[idx] === 'DA'; }).length; };
             // NEDOSTAJE = IDEM PRIJE PETKA: DA
             // NOĆI NA PETAK = članovi koji odlaze u petak ili u subotu ili ostaju cijeli vikend (bez onih s IDEM PRIJE PETKA)
